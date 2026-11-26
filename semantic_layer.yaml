@@ -1,0 +1,45 @@
+# ==========================================================
+# SEMANTIC LAYER (versi sederhana)
+# Isinya "kamus": nama yang boleh dipakai -> potongan SQL-nya.
+# Orang / LLM hanya memilih NAMA. SQL-nya selalu dari file ini.
+# ==========================================================
+
+# 1) TABEL UTAMA
+#    Semua data diambil dari gold.transactions.
+#    Kalau butuh kolom dari tabel lain (mis. kota nasabah),
+#    daftarkan di "joins". Nama "customers" = alias tabelnya.
+model:
+  table: gold.transactions
+  joins:
+    customers:
+      table: gold.customers
+      condition: transactions.customer_id = customers.customer_id
+
+# 2) METRICS = angka yang dihitung (jumlah, total, rata-rata)
+metrics:
+  trx_count:
+    description: Jumlah transaksi
+    sql: COUNT(*)
+  total_amount:
+    description: Total nominal transaksi
+    sql: SUM(transactions.amount)
+  failed_count:
+    description: Jumlah transaksi yang gagal
+    sql: COUNT(*) FILTER (WHERE transactions.status = 'failed')
+
+# 3) DIMENSIONS = cara mengelompokkan / memfilter data
+#    "join: customers" = dimensi ini butuh tabel customers.
+dimensions:
+  channel:
+    description: Kanal transaksi (mobile, atm, branch, web)
+    sql: transactions.channel
+  status:
+    description: Status transaksi (success, pending, failed)
+    sql: transactions.status
+  txn_month:
+    description: Bulan transaksi
+    sql: DATE_TRUNC('month', transactions.txn_date)::date
+  city:
+    description: Kota nasabah
+    sql: customers.city
+    join: customers
